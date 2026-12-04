@@ -1,0 +1,15 @@
+# Entorno virtual y caché de Python
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+# Datos locales dinámicos (se generan solos al ejecutar la app)
+database/*.db
+database/*.json
+# Audios temporales generados por gTTS y grabación
+static/audio/*.mp3
+temp_audio.wav
+# Archivos del sistema o editor
+.vscode/
+.DS_Store
+Thumbs.db

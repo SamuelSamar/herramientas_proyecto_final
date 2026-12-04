@@ -1,0 +1,81 @@
+name: CI/CD - Asistente Adulto Mayor
+
+on:
+  push:
+    branches: [ "main", "develop", "feature/**" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+jobs:
+  ci-validacion:
+    name: Integración Continua (Sintaxis, BD y Endpoints Flask)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verificar sintaxis de todos los archivos Python
+        run: python -m compileall .
+
+      - name: Prueba de integración (SQLite, Rutas Flask y APIs)
+        env:
+          GROQ_API_KEY: "test_key_ci"
+          GROQ_MODEL: "llama-3.1-8b-instant"
+        run: |
+          python - << 'EOF'
+          from database.database import create_tables
+          from app import app
+
+          # 1. Validar creación de tablas SQLite
+          create_tables()
+
+          # 2. Validar carga de rutas principales con cliente de pruebas Flask
+          client = app.test_client()
+
+          res_home = client.get("/")
+          assert res_home.status_code == 200, f"Error en /: {res_home.status_code}"
+
+          res_iot = client.post("/api/iot/luz", json={"lux": 30})
+          assert res_iot.status_code == 200, f"Error en /api/iot/luz: {res_iot.status_code}"
+
+          res_med = client.post("/api/medicamentos", json={
+              "name": "Paracetamol 500mg",
+              "dose": "1 tableta",
+              "schedule_time": "08:00"
+          })
+          assert res_med.status_code == 201, f"Error en /api/medicamentos: {res_med.status_code}"
+
+          print("Todas las pruebas de CI pasaron correctamente.")
+          EOF
+
+  cd-lightsail:
+    name: Despliegue Continuo en AWS Lightsail
+    needs: ci-validacion
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
+
+    steps:
+      - name: Conectar por SSH y actualizar servidor en Lightsail
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          script: |
+            cd ~/herramientas_proyecto_final
+            git pull origin main
+            source venv/bin/activate
+            pip install -r requirements.txt
+            sudo systemctl restart asistente

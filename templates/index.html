@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistente Inteligente Adulto Mayor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>⚙️ Configuración y Salud</h2>
+            </div>
+            <!-- Desplegable para configurar el correo destinatario -->
+            <details class="notify-dropdown" id="notify-dropdown" open>
+                <summary class="notify-summary">
+                    ✉️ Notificar a: <strong id="current-email-label">{{ correo_destino or 'Sin correo' }}</strong>
+                </summary>
+                <form id="notify-form" class="notify-body">
+                    <label for="notify-email-input">Correo del familiar o encargado:</label>
+                    <input type="email" id="notify-email-input" value="{{ correo_destino }}"
+                        placeholder="ejemplo@correo.com" required>
+                    <button type="submit" class="btn-save-email">Guardar correo</button>
+                    <span id="notify-feedback" class="notify-feedback"></span>
+                </form>
+            </details>
+            <!-- Desplegable para registrar medicamentos, dosis y horario -->
+            <details class="notify-dropdown" id="meds-dropdown" open>
+                <summary class="notify-summary">
+                    💊 Medicamentos (<strong id="meds-count">{{ medicamentos|length }}</strong>)
+                </summary>
+                <div class="notify-body">
+                    <form id="med-form" class="med-form-col">
+                        <input type="text" id="med-name" placeholder="Medicamento (ej. Losartán 50mg)" required>
+                        <input type="text" id="med-dose" placeholder="Dosis (ej. 1 pastilla)" required>
+                        <input type="time" id="med-time" required>
+                        <button type="submit" class="btn-save-email">Agregar medicina</button>
+                    </form>
+                    <span id="med-feedback" class="notify-feedback"></span>
+
+                    <ul id="meds-list" class="meds-list">
+                        {% for med in medicamentos %}
+                        <li class="med-item" data-id="{{ med.id }}">
+                            <div class="med-info">
+                                <strong>💊 {{ med.name }}</strong>
+                                <span>{{ med.dose }} — ⏰ {{ med.schedule_time }}</span>
+                            </div>
+                            <button type="button" class="btn-del-med"
+                                onclick="eliminarMedicamento({{ med.id }})">✕</button>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </details>
+        </aside>
+        <main class="chat-container">
+            <header class="chat-header">
+                <h1>Asistente Inteligente Adulto Mayor</h1>
+                <div class="header-actions">
+                    <span id="lux-badge" class="lux-badge">💡 Sensor: -- lux</span>
+                    <button id="replay-btn" class="btn-replay" type="button" title="Volver a escuchar">
+                        🔊 Repetir voz
+                    </button>
+                    <button id="btn-alerta" class="btn-alerta" type="button" title="Enviar correo urgente al cuidador">
+                        🆘 Avisar a mi familiar
+                    </button>
+                </div>
+            </header>
+            <!-- Área de conversación -->
+            <section id="chat-messages" class="chat-messages">
+                {% if not historial %}
+                <div class="message assistant">
+                    <div class="avatar">🤖</div>
+                    <div class="bubble">
+                        Hola, qué alegría saludarte. Puedes tocar uno de los botones de abajo o presionar el micrófono
+                        para
+                        hablar conmigo.
+                    </div>
+                </div>
+                {% endif %}
+
+                {% for msg in historial %}
+                <div class="message {{ msg.role }}">
+                    <div class="avatar">{{ '🧑' if msg.role == 'user' else '🤖' }}</div>
+                    <div class="bubble">{{ msg.content }}</div>
+                </div>
+                {% endfor %}
+            </section>
+
+            <audio id="assistant-audio" hidden></audio>
+            <!-- Zona inferior de interacción (Botones rápidos + Micrófono grande) -->
+            <footer class="controls-dock">
+                <div class="quick-actions">
+                    <button type="button" class="quick-btn weather-btn" id="btn-clima">
+                        🌤️ Clima en Lima
+                    </button>
+                    <button type="button" class="quick-btn news-btn" id="btn-noticias">
+                        📰 Noticias de hoy
+                    </button>
+                    <button type="button" class="quick-btn"
+                        data-prompt="Dame un consejo sencillo de salud, alimentación o hidratación para hoy.">
+                        💧 Consejo de salud
+                    </button>
+                    <button type="button" class="quick-btn"
+                        data-prompt="Guíame con dos ejercicios muy suaves de estiramiento que pueda hacer sentado.">
+                        🤸 Ejercicios suaves
+                    </button>
+                    <button type="button" class="quick-btn"
+                        data-prompt="Cuéntame una historia corta, alegre o un recuerdo bonito para pasar el rato.">
+                        📖 Cuéntame una historia
+                    </button>
+                    <button type="button" class="quick-btn" id="btn-resumen">
+                        📋 Enviar resumen del día
+                    </button>
+                    <a href="/ar-medicamentos" class="quick-btn"
+                        style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                        📷 Escanear medicina (AR)
+                    </a>
+                </div>
+                <!-- Botón principal de micrófono abajo -->
+                <div class="voice-dock">
+                    <button id="record-btn" class="mic-main-btn" type="button">
+                        <span class="mic-icon">🎙️</span>
+                        <span id="record-text">Presiona para hablar</span>
+                        <span id="timer" class="timer">00:00</span>
+                    </button>
+                </div>
+                <!-- Entrada de texto opcional como respaldo -->
+                <form id="chat-form" class="chat-input-bar">
+                    <input type="text" id="user-input" placeholder="O escribe aquí si lo prefieres..."
+                        autocomplete="off">
+                    <button type="submit" class="send-btn" title="Enviar">↑</button>
+                </form>
+            </footer>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/audio_recorder.js') }}"></script>
+</body>
+
+</html>
