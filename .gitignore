@@ -3,6 +3,7 @@ venv/
 __pycache__/
 *.py[cod]
 *$py.class
+.env
 # Datos locales dinámicos (se generan solos al ejecutar la app)
 database/*.db
 database/*.json
