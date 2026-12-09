@@ -173,33 +173,34 @@
         <!-- Posición 1 -->
         <a-entity position="-2.4 1.8 -3.8">
             <a-sphere id="slot-0" class="clickable" radius="0.55" color="#ef4444"></a-sphere>
-            <a-text id="label-0" value="ESFERA ROJA" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+            <a-text id="label-0" value="ESFERA ROJA" position="0 -0.85 0" align="center" color="#ffffff"
+                width="4"></a-text>
         </a-entity>
 
         <!-- Posición 2 -->
         <a-entity position="-0.8 1.8 -4.2">
             <a-box id="slot-1" class="clickable" width="0.85" height="0.85" depth="0.85" color="#3b82f6"></a-box>
-            <a-text id="label-1" value="CUBO AZUL" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+            <a-text id="label-1" value="CUBO AZUL" position="0 -0.85 0" align="center" color="#ffffff"
+                width="4"></a-text>
         </a-entity>
 
         <!-- Posición 3 -->
         <a-entity position="0.8 1.8 -4.2">
             <a-cone id="slot-2" class="clickable" radius-bottom="0.6" height="1.05" color="#10b981"></a-cone>
-            <a-text id="label-2" value="PIRAMIDE VERDE" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+            <a-text id="label-2" value="PIRAMIDE VERDE" position="0 -0.85 0" align="center" color="#ffffff"
+                width="4"></a-text>
         </a-entity>
 
         <!-- Posición 4 -->
         <a-entity position="2.4 1.8 -3.8">
             <a-cylinder id="slot-3" class="clickable" radius="0.45" height="0.95" color="#f59e0b"></a-cylinder>
-            <a-text id="label-3" value="CILINDRO DORADO" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+            <a-text id="label-3" value="CILINDRO DORADO" position="0 -0.85 0" align="center" color="#ffffff"
+                width="4"></a-text>
         </a-entity>
 
         <!-- Cámara con cursor de mirada (Gaze Fuse 1.8s) -->
         <a-entity camera look-controls position="0 1.6 0">
-            <a-entity
-                cursor="fuse: true; fuseTimeout: 1800"
-                raycaster="objects: .clickable"
-                position="0 0 -1"
+            <a-entity cursor="fuse: true; fuseTimeout: 1800" raycaster="objects: .clickable" position="0 0 -1"
                 geometry="primitive: ring; radiusInner: 0.018; radiusOuter: 0.032"
                 material="color: #fde047; shader: flat"
                 animation__fusing="property: scale; startEvents: fusing; easing: easeInCubic; dur: 1800; from: 1 1 1; to: 1.8 1.8 1.8"
@@ -267,7 +268,7 @@
                     voiceGuide.textContent = data.respuesta;
                     if (data.audio_url) {
                         vrAudio.src = data.audio_url;
-                        vrAudio.play().catch(() => {});
+                        vrAudio.play().catch(() => { });
                     }
                 }
             } catch (err) {
@@ -366,7 +367,11 @@
                         await consultarIA("acierto", BASE_FIGURAS[indiceObjetivo].nombre);
                         bloqueado = false;
                     } else {
-                        voiceGuide.textContent = `Esa es ${BASE_FIGURAS[slot.idx].nombre}. Busca ${BASE_FIGURAS[indiceObjetivo].nombre}.`;
+                        bloqueado = true;
+                        const figEquivocada = BASE_FIGURAS[slot.idx].nombre;
+                        voiceGuide.textContent = `Esa es ${figEquivocada}. Busca ${BASE_FIGURAS[indiceObjetivo].nombre}.`;
+                        await consultarIA("error", `${figEquivocada}, pero debe buscar ${BASE_FIGURAS[indiceObjetivo].nombre}`);
+                        bloqueado = false;
                     }
                 } else if (modoActual === "secuencia") {
                     const esperado = secuencia[pasoUsuario];
@@ -383,7 +388,9 @@
                             targetBanner.textContent = `✅ Bien, faltan ${secuencia.length - pasoUsuario}...`;
                         }
                     } else {
+                        bloqueado = true;
                         voiceGuide.textContent = "Ese no era el orden. Observa de nuevo la secuencia con calma.";
+                        await consultarIA("error");
                         iniciarRondaSecuencia();
                     }
                 } else if (modoActual === "intruso") {
@@ -395,7 +402,10 @@
                         await consultarIA("acierto");
                         bloqueado = false;
                     } else {
+                        bloqueado = true;
                         voiceGuide.textContent = "Esa figura es azul igual que las demás. Busca la que es amarilla.";
+                        await consultarIA("error");
+                        bloqueado = false;
                     }
                 }
             });

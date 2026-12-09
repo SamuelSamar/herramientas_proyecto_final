@@ -469,6 +469,22 @@ def evaluar_gimnasia_vr():
                 f"Felicítalo con cariño y pídele que ahora busque {detalle}. "
                 "Máximo 2 oraciones, sin asteriscos."
             )
+    elif accion == "error":
+        if modo == "secuencia":
+            prompt = (
+                "El adulto mayor se equivocó en el orden de la secuencia de memoria. "
+                "Anímalo con mucho cariño en 1 oración corta a observar de nuevo con calma."
+            )
+        elif modo == "intruso":
+            prompt = (
+                "El adulto mayor tocó una figura azul en lugar de la amarilla. "
+                "Dile con cariño en 1 oración corta que busque la única figura de color amarillo."
+            )
+        else:
+            prompt = (
+                f"El adulto mayor seleccionó por error {detalle}. "
+                "Corrígelo con mucha amabilidad en 1 oración corta pidiéndole que siga buscando la figura indicada."
+            )
     else:
         save_message(
             user_id,
