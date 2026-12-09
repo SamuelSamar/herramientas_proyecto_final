@@ -25,40 +25,16 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install pytest
 
       - name: Verificar sintaxis de todos los archivos Python
         run: python -m compileall .
 
-      - name: Prueba de integración (SQLite, Rutas Flask y APIs)
+      - name: Ejecutar suite de pruebas con Pytest
         env:
           GROQ_API_KEY: "test_key_ci"
           GROQ_MODEL: "llama-3.1-8b-instant"
-        run: |
-          python - << 'EOF'
-          from database.database import create_tables
-          from app import app
-
-          # 1. Validar creación de tablas SQLite
-          create_tables()
-
-          # 2. Validar carga de rutas principales con cliente de pruebas Flask
-          client = app.test_client()
-
-          res_home = client.get("/")
-          assert res_home.status_code == 200, f"Error en /: {res_home.status_code}"
-
-          res_iot = client.post("/api/iot/luz", json={"lux": 30})
-          assert res_iot.status_code == 200, f"Error en /api/iot/luz: {res_iot.status_code}"
-
-          res_med = client.post("/api/medicamentos", json={
-              "name": "Paracetamol 500mg",
-              "dose": "1 tableta",
-              "schedule_time": "08:00"
-          })
-          assert res_med.status_code == 201, f"Error en /api/medicamentos: {res_med.status_code}"
-
-          print("Todas las pruebas de CI pasaron correctamente.")
-          EOF
+        run: pytest -v
 
   cd-lightsail:
     name: Despliegue Continuo en AWS Lightsail

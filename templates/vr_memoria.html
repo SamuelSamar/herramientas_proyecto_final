@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gimnasia Cognitiva 3D</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #0e1117;
+            color: #ffffff;
+        }
+
+        .hud-top {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: rgba(14, 17, 23, 0.92);
+            border: 1px solid #323848;
+            padding: 10px 14px;
+            border-radius: 14px;
+        }
+
+        .hud-stats {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .score-badge {
+            background: #0f766e;
+            border: 1px solid #14b8a6;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.98rem;
+        }
+
+        .modes-bar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            background: #1e222d;
+            color: #e2e8f0;
+            border: 1px solid #3f4659;
+            padding: 8px 12px;
+            border-radius: 9px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .mode-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #60a5fa;
+        }
+
+        .hud-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-hud {
+            background: #2b303e;
+            color: #ffffff;
+            border: 1px solid #454d63;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-hud:hover {
+            background: #383f52;
+        }
+
+        .btn-finish {
+            background: #16a34a;
+            border-color: #22c55e;
+        }
+
+        .btn-back {
+            background: #2563eb;
+            border-color: #3b82f6;
+        }
+
+        .hud-bottom {
+            position: fixed;
+            bottom: 14px;
+            left: 14px;
+            right: 14px;
+            z-index: 10;
+            background: rgba(14, 17, 23, 0.92);
+            border: 1px solid #383f52;
+            padding: 12px 16px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: center;
+        }
+
+        .target-banner {
+            font-size: 1.22rem;
+            font-weight: 700;
+            color: #fde047;
+        }
+
+        .voice-guide {
+            font-size: 1.02rem;
+            color: #e2e8f0;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="hud-top">
+        <div class="hud-stats">
+            <span>🧠 Gimnasia Cognitiva</span>
+            <span id="score-badge" class="score-badge">⭐ Aciertos: 0</span>
+        </div>
+
+        <div class="modes-bar">
+            <button type="button" class="mode-btn active" data-modo="buscar">🎯 1. Buscar Figura</button>
+            <button type="button" class="mode-btn" data-modo="secuencia">💡 2. Secuencia Memoria</button>
+            <button type="button" class="mode-btn" data-modo="intruso">🔍 3. El Intruso</button>
+        </div>
+
+        <div class="hud-actions">
+            <button type="button" id="btn-repeat" class="btn-hud">🔊 Repetir</button>
+            <button type="button" id="btn-finish" class="btn-hud btn-finish">✓ Terminar</button>
+            <a href="/" class="btn-hud btn-back">← Chat</a>
+        </div>
+    </header>
+
+    <section class="hud-bottom">
+        <div id="target-banner" class="target-banner">Preparando ejercicio...</div>
+        <div id="voice-guide" class="voice-guide">Mira con el círculo amarillo o toca la figura indicada.</div>
+    </section>
+
+    <audio id="vr-audio" hidden></audio>
+
+    <a-scene cursor="rayOrigin: mouse" raycaster="objects: .clickable">
+        <a-sky color="#0f172a"></a-sky>
+        <a-plane position="0 0 -4" rotation="-90 0 0" width="24" height="24" color="#1e293b"></a-plane>
+        <a-light type="ambient" intensity="0.9"></a-light>
+        <a-light type="directional" position="2 5 3" intensity="0.7"></a-light>
+
+        <!-- Posición 1 -->
+        <a-entity position="-2.4 1.8 -3.8">
+            <a-sphere id="slot-0" class="clickable" radius="0.55" color="#ef4444"></a-sphere>
+            <a-text id="label-0" value="ESFERA ROJA" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+        </a-entity>
+
+        <!-- Posición 2 -->
+        <a-entity position="-0.8 1.8 -4.2">
+            <a-box id="slot-1" class="clickable" width="0.85" height="0.85" depth="0.85" color="#3b82f6"></a-box>
+            <a-text id="label-1" value="CUBO AZUL" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+        </a-entity>
+
+        <!-- Posición 3 -->
+        <a-entity position="0.8 1.8 -4.2">
+            <a-cone id="slot-2" class="clickable" radius-bottom="0.6" height="1.05" color="#10b981"></a-cone>
+            <a-text id="label-2" value="PIRAMIDE VERDE" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+        </a-entity>
+
+        <!-- Posición 4 -->
+        <a-entity position="2.4 1.8 -3.8">
+            <a-cylinder id="slot-3" class="clickable" radius="0.45" height="0.95" color="#f59e0b"></a-cylinder>
+            <a-text id="label-3" value="CILINDRO DORADO" position="0 -0.85 0" align="center" color="#ffffff" width="4"></a-text>
+        </a-entity>
+
+        <!-- Cámara con cursor de mirada (Gaze Fuse 1.8s) -->
+        <a-entity camera look-controls position="0 1.6 0">
+            <a-entity
+                cursor="fuse: true; fuseTimeout: 1800"
+                raycaster="objects: .clickable"
+                position="0 0 -1"
+                geometry="primitive: ring; radiusInner: 0.018; radiusOuter: 0.032"
+                material="color: #fde047; shader: flat"
+                animation__fusing="property: scale; startEvents: fusing; easing: easeInCubic; dur: 1800; from: 1 1 1; to: 1.8 1.8 1.8"
+                animation__reset="property: scale; startEvents: mouseleave; dur: 200; to: 1 1 1">
+            </a-entity>
+        </a-entity>
+    </a-scene>
+
+    <script>
+        const SLOTS = [0, 1, 2, 3].map((i) => ({
+            idx: i,
+            el: document.getElementById(`slot-${i}`),
+            label: document.getElementById(`label-${i}`),
+        }));
+
+        const BASE_FIGURAS = [
+            { nombre: "la Esfera Roja", etiqueta: "ESFERA ROJA", color: "#ef4444" },
+            { nombre: "el Cubo Azul", etiqueta: "CUBO AZUL", color: "#3b82f6" },
+            { nombre: "la Pirámide Verde", etiqueta: "PIRAMIDE VERDE", color: "#10b981" },
+            { nombre: "el Cilindro Dorado", etiqueta: "CILINDRO DORADO", color: "#f59e0b" },
+        ];
+
+        const targetBanner = document.getElementById("target-banner");
+        const voiceGuide = document.getElementById("voice-guide");
+        const scoreBadge = document.getElementById("score-badge");
+        const vrAudio = document.getElementById("vr-audio");
+        const repeatBtn = document.getElementById("btn-repeat");
+        const finishBtn = document.getElementById("btn-finish");
+        const modeBtns = document.querySelectorAll(".mode-btn");
+
+        let modoActual = "buscar";
+        let aciertos = 0;
+        let bloqueado = false;
+
+        // Estado Modo 1 (Buscar) y Modo 3 (Intruso)
+        let indiceObjetivo = 0;
+
+        // Estado Modo 2 (Secuencia de Memoria)
+        let secuencia = [];
+        let pasoUsuario = 0;
+        let longitudSecuencia = 2;
+
+        function restaurarEscenaBase() {
+            SLOTS.forEach((s, i) => {
+                s.el.setAttribute("color", BASE_FIGURAS[i].color);
+                s.el.setAttribute("scale", "1 1 1");
+                s.label.setAttribute("value", BASE_FIGURAS[i].etiqueta);
+            });
+        }
+
+        async function consultarIA(accion, detalle = "") {
+            try {
+                const res = await fetch("/api/vr/memoria", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        accion,
+                        modo: modoActual,
+                        detalle,
+                        aciertos,
+                    }),
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    voiceGuide.textContent = data.respuesta;
+                    if (data.audio_url) {
+                        vrAudio.src = data.audio_url;
+                        vrAudio.play().catch(() => {});
+                    }
+                }
+            } catch (err) {
+                // Respaldo silencioso si hay demora de red
+            }
+        }
+
+        function iluminarSlot(idx, duracion = 650) {
+            return new Promise((resolve) => {
+                const s = SLOTS[idx];
+                const colorOriginal = BASE_FIGURAS[idx].color;
+                s.el.setAttribute("color", "#ffffff");
+                s.el.setAttribute("scale", "1.35 1.35 1.35");
+                setTimeout(() => {
+                    s.el.setAttribute("color", colorOriginal);
+                    s.el.setAttribute("scale", "1 1 1");
+                    setTimeout(resolve, 250);
+                }, duracion);
+            });
+        }
+
+        async function iniciarRondaSecuencia() {
+            bloqueado = true;
+            pasoUsuario = 0;
+            secuencia = [];
+            for (let i = 0; i < longitudSecuencia; i++) {
+                secuencia.push(Math.floor(Math.random() * 4));
+            }
+            targetBanner.textContent = `👀 Observa la secuencia (${longitudSecuencia} figuras)...`;
+            await new Promise((r) => setTimeout(r, 900));
+
+            for (const idx of secuencia) {
+                await iluminarSlot(idx, 700);
+            }
+            targetBanner.textContent = `👆 Tu turno: repite las ${longitudSecuencia} figuras en orden`;
+            bloqueado = false;
+        }
+
+        function prepararRondaIntruso() {
+            const indiceDiferente = Math.floor(Math.random() * 4);
+            indiceObjetivo = indiceDiferente;
+            SLOTS.forEach((s, i) => {
+                if (i === indiceDiferente) {
+                    s.el.setAttribute("color", "#facc15");
+                    s.el.setAttribute("scale", "1.2 1.2 1.2");
+                    s.label.setAttribute("value", "FIGURA " + (i + 1));
+                } else {
+                    s.el.setAttribute("color", "#3b82f6");
+                    s.el.setAttribute("scale", "0.95 0.95 0.95");
+                    s.label.setAttribute("value", "FIGURA " + (i + 1));
+                }
+            });
+            targetBanner.textContent = "🔍 Toca o mira la única figura de color AMARILLO";
+        }
+
+        function prepararRondaBuscar() {
+            restaurarEscenaBase();
+            const candidatos = [0, 1, 2, 3].filter((i) => i !== indiceObjetivo);
+            indiceObjetivo = candidatos[Math.floor(Math.random() * candidatos.length)];
+            targetBanner.textContent = `🎯 Busca: ${BASE_FIGURAS[indiceObjetivo].etiqueta}`;
+        }
+
+        async function cambiarModo(nuevoModo) {
+            modoActual = nuevoModo;
+            bloqueado = false;
+            longitudSecuencia = 2;
+
+            modeBtns.forEach((b) => {
+                b.classList.toggle("active", b.getAttribute("data-modo") === nuevoModo);
+            });
+
+            if (nuevoModo === "buscar") {
+                prepararRondaBuscar();
+                await consultarIA("inicio", BASE_FIGURAS[indiceObjetivo].nombre);
+            } else if (nuevoModo === "secuencia") {
+                restaurarEscenaBase();
+                await consultarIA("inicio");
+                iniciarRondaSecuencia();
+            } else if (nuevoModo === "intruso") {
+                prepararRondaIntruso();
+                await consultarIA("inicio");
+            }
+        }
+
+        SLOTS.forEach((slot) => {
+            slot.el.addEventListener("click", async () => {
+                if (bloqueado) return;
+
+                if (modoActual === "buscar") {
+                    if (slot.idx === indiceObjetivo) {
+                        bloqueado = true;
+                        aciertos += 1;
+                        scoreBadge.textContent = `⭐ Aciertos: ${aciertos}`;
+                        await iluminarSlot(slot.idx, 450);
+                        prepararRondaBuscar();
+                        await consultarIA("acierto", BASE_FIGURAS[indiceObjetivo].nombre);
+                        bloqueado = false;
+                    } else {
+                        voiceGuide.textContent = `Esa es ${BASE_FIGURAS[slot.idx].nombre}. Busca ${BASE_FIGURAS[indiceObjetivo].nombre}.`;
+                    }
+                } else if (modoActual === "secuencia") {
+                    const esperado = secuencia[pasoUsuario];
+                    if (slot.idx === esperado) {
+                        await iluminarSlot(slot.idx, 350);
+                        pasoUsuario += 1;
+                        if (pasoUsuario >= secuencia.length) {
+                            aciertos += 1;
+                            scoreBadge.textContent = `⭐ Aciertos: ${aciertos}`;
+                            if (longitudSecuencia < 4) longitudSecuencia += 1;
+                            await consultarIA("acierto");
+                            iniciarRondaSecuencia();
+                        } else {
+                            targetBanner.textContent = `✅ Bien, faltan ${secuencia.length - pasoUsuario}...`;
+                        }
+                    } else {
+                        voiceGuide.textContent = "Ese no era el orden. Observa de nuevo la secuencia con calma.";
+                        iniciarRondaSecuencia();
+                    }
+                } else if (modoActual === "intruso") {
+                    if (slot.idx === indiceObjetivo) {
+                        bloqueado = true;
+                        aciertos += 1;
+                        scoreBadge.textContent = `⭐ Aciertos: ${aciertos}`;
+                        prepararRondaIntruso();
+                        await consultarIA("acierto");
+                        bloqueado = false;
+                    } else {
+                        voiceGuide.textContent = "Esa figura es azul igual que las demás. Busca la que es amarilla.";
+                    }
+                }
+            });
+        });
+
+        modeBtns.forEach((btn) => {
+            btn.addEventListener("click", () => cambiarModo(btn.getAttribute("data-modo")));
+        });
+
+        repeatBtn.addEventListener("click", () => {
+            if (vrAudio.src) {
+                vrAudio.currentTime = 0;
+                vrAudio.play();
+            }
+        });
+
+        finishBtn.addEventListener("click", async () => {
+            finishBtn.disabled = true;
+            targetBanner.textContent = "🎉 ¡Rutina completada!";
+            await consultarIA("fin");
+        });
+
+        // Arrancar en Modo 1 por defecto
+        cambiarModo("buscar");
+    </script>
+</body>
+
+</html>

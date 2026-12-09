@@ -4,7 +4,10 @@ from pathlib import Path
 DATABASE_PATH = Path("database/asistente.db")
 
 def get_connection():
-    return sqlite3.connect(DATABASE_PATH)
+    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(DATABASE_PATH, timeout=10)
+    connection.execute("PRAGMA journal_mode=WAL;")
+    return connection
 
 def create_tables():
     connection = get_connection()

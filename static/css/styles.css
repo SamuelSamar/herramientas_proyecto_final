@@ -523,3 +523,92 @@ body {
 .news-card-link:hover {
     background-color: #383f52;
 }
+
+/* Escenario del Avatar 3D */
+.avatar-stage {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0e1117 78%);
+    border: 1px solid #2b303e;
+    border-radius: 16px;
+    margin: 0.75rem 0;
+    padding: 0.85rem 1.1rem;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+.avatar-state-pill {
+    align-self: flex-start;
+    background-color: rgba(30, 41, 59, 0.9);
+    border: 1px solid #38bdf8;
+    color: #93c5fd;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    z-index: 5;
+}
+
+.avatar-state-pill.speaking {
+    border-color: #34d399;
+    color: #6ee7b7;
+}
+
+.avatar-state-pill.thinking {
+    border-color: #fbbf24;
+    color: #fde047;
+}
+
+.avatar-canvas-wrap {
+    width: 100%;
+    height: 255px;
+    min-height: 230px;
+    flex-shrink: 0;
+}
+
+.avatar-canvas-wrap a-scene {
+    width: 100%;
+    height: 100%;
+}
+
+.avatar-dialog-panel {
+    width: 100%;
+    max-width: 860px;
+    background-color: rgba(26, 30, 41, 0.94);
+    border: 1px solid #383f52;
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    z-index: 5;
+}
+
+.user-echo-pill {
+    align-self: flex-end;
+    background-color: var(--user-bubble);
+    color: #dbeafe;
+    padding: 0.35rem 0.85rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+}
+
+.avatar-subtitle {
+    font-size: 1.22rem;
+    line-height: 1.55;
+    color: #ffffff;
+    text-align: center;
+}
+
+.history-drawer {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(14, 17, 23, 0.97);
+    z-index: 20;
+    padding: 1.2rem;
+    border-radius: 16px;
+}

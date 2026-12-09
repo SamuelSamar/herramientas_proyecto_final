@@ -408,39 +408,84 @@ def enviar_resumen_cuidador():
 
     return jsonify({"respuesta": respuesta, "audio_url": audio_url})
 
-@chat_bp.route("/ar-medicamentos", methods=["GET"])
-def vista_ar_medicamentos():
-    return render_template("ar_medicamentos.html")
+# Gimnasia Cognitiva
+@chat_bp.route("/vr-memoria", methods=["GET"])
+def vista_vr_memoria():
+    return render_template("vr_memoria.html")
 
-MEDICAMENTOS_AR = {
-    "hiro": {
-        "nombre": "Losartán 50 miligramos",
-        "indicacion": "Tomar una pastilla por la mañana después del desayuno con un vaso de agua."
-    },
-    "kanji": {
-        "nombre": "Paracetamol 500 miligramos",
-        "indicacion": "Tomar una tableta solo si sientes dolor o malestar, máximo cada ocho horas."
-    }
-}
-
-@chat_bp.route("/api/ar/medicamento", methods=["POST"])
-def leer_medicamento_ar():
+@chat_bp.route("/api/vr/memoria", methods=["POST"])
+def evaluar_gimnasia_vr():
     data = request.get_json(silent=True) or {}
-    codigo_marcador = data.get("marcador", "hiro")
-    info = MEDICAMENTOS_AR.get(codigo_marcador, MEDICAMENTOS_AR["hiro"])
+    accion = data.get("accion", "inicio")
+    modo = data.get("modo", "buscar")
+    detalle = data.get("detalle", "la esfera roja")
+    aciertos = int(data.get("aciertos", 0))
 
     user_id = get_or_create_user()
-    mensaje_usuario = f"Escaneé mi medicamento con la cámara: {info['nombre']}"
-    save_message(user_id, "user", mensaje_usuario)
 
-    respuesta = f"He reconocido tu caja de {info['nombre']}. {info['indicacion']}"
+    nombres_modo = {
+        "buscar": "Buscar Figura 3D",
+        "secuencia": "Secuencia de Memoria 3D",
+        "intruso": "Encuentra al Intruso 3D",
+    }
+    titulo_modo = nombres_modo.get(modo, "Gimnasia Cognitiva 3D")
+
+    if accion == "inicio":
+        save_message(user_id, "user", f"Inicié el ejercicio: {titulo_modo}")
+        if modo == "secuencia":
+            prompt = (
+                "El adulto mayor empezó el juego 'Secuencia de Memoria 3D'. "
+                "Dile en máximo 2 oraciones muy cálidas y sencillas que observe con atención "
+                "qué figuras se iluminan y luego las toque en el mismo orden. Sin asteriscos."
+            )
+        elif modo == "intruso":
+            prompt = (
+                "El adulto mayor empezó el juego 'Encuentra al Intruso 3D'. "
+                "Dile en máximo 2 oraciones muy cálidas y sencillas que mire las cuatro figuras "
+                "y toque la única que tiene un color diferente. Sin asteriscos."
+            )
+        else:
+            prompt = (
+                f"El adulto mayor empezó el ejercicio 'Buscar Figura 3D'. "
+                f"Dale una bienvenida breve y pídele con cariño que mire o toque {detalle}. "
+                "Máximo 2 oraciones, sin asteriscos."
+            )
+    elif accion == "acierto":
+        if modo == "secuencia":
+            prompt = (
+                f"El adulto mayor completó bien la secuencia de memoria (lleva {aciertos} puntos). "
+                "Felicítalo con cariño y dile que observe la siguiente secuencia. "
+                "Máximo 2 oraciones, sin asteriscos."
+            )
+        elif modo == "intruso":
+            prompt = (
+                f"El adulto mayor encontró al intruso diferente (lleva {aciertos} aciertos). "
+                "Felicítalo con alegría en una frase corta y anímalo a buscar el siguiente diferente. "
+                "Máximo 2 oraciones, sin asteriscos."
+            )
+        else:
+            prompt = (
+                f"El adulto mayor acertó la figura (lleva {aciertos} aciertos). "
+                f"Felicítalo con cariño y pídele que ahora busque {detalle}. "
+                "Máximo 2 oraciones, sin asteriscos."
+            )
+    else:
+        save_message(
+            user_id,
+            "user",
+            f"Completé mi sesión de {titulo_modo} con {aciertos} aciertos"
+        )
+        prompt = (
+            f"El adulto mayor terminó su rutina de {titulo_modo} logrando {aciertos} aciertos. "
+            "Felicítalo por ejercitar su mente hoy con un mensaje cálido y motivador. "
+            "Máximo 2 oraciones, sin asteriscos."
+        )
+
+    respuesta = chat(prompt, [])
     save_message(user_id, "assistant", respuesta)
     audio_url = texto_a_audio(respuesta)
 
     return jsonify({
-        "nombre": info["nombre"],
-        "indicacion": info["indicacion"],
         "respuesta": respuesta,
         "audio_url": audio_url,
     })
-

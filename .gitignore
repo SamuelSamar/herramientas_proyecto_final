@@ -6,6 +6,8 @@ __pycache__/
 .env
 # Datos locales dinámicos (se generan solos al ejecutar la app)
 database/*.db
+database/*.db-wal
+database/*.db-shm
 database/*.json
 # Audios temporales generados por gTTS y grabación
 static/audio/*.mp3
