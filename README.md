@@ -9,19 +9,21 @@ Aplicación web conversacional diseñada con una interfaz accesible y amigable p
 1. [Características Principales](#-características-principales)
 2. [Arquitectura y Tecnologías](#-arquitectura-y-tecnologías)
 3. [Estructura del Proyecto](#-estructura-del-proyecto)
-4. [Requisitos Previos](#-requisitos-previos)
-5. [Instalación y Configuración Local](#-instalación-y-configuración-local)
-6. [Ejecución del Aplicativo](#-ejecución-del-aplicativo)
-7. [Endpoints de Integración (IoT y RPA)](#-endpoints-de-integración-iot-y-rpa)
-8. [Pipeline CI/CD (GitHub Actions)](#-pipeline-cicd-github-actions)
+4. [Despliegue en la Nube (AWS Lightsail)](#-despliegue-en-la-nube-aws-lightsail)
+5. [Requisitos Previos](#-requisitos-previos)
+6. [Instalación y Configuración Local](#-instalación-y-configuración-local)
+7. [Ejecución del Aplicativo](#-ejecución-del-aplicativo)
+8. [Endpoints de Integración (IoT y RPA)](#-endpoints-de-integración-iot-y-rpa)
+9. [Pipeline CI/CD (GitHub Actions)](#-pipeline-cicd-github-actions)
 
 ---
 
 ## 🚀 Características Principales
 
 * **Chat Conversacional por Texto y Voz:** Respuestas empáticas, breves y en lenguaje cotidiano generadas mediante **Groq API**, con reconocimiento de voz desde el navegador, botones de acceso rápido y reproducción automática en audio con **gTTS**.
-* **Gestión y Alarmas de Medicamentos:** Panel lateral desplegable para registrar medicamentos, dosis y horarios en **SQLite**. Evalúa automáticamente la hora local (`America/Lima`), emite una alerta hablada en el chat sin saturar el historial y envía simultáneamente un correo de aviso al familiar.
-* **Monitoreo IoT de Iluminación:** Recibe lecturas en tiempo real de luz ambiental (`lux`) desde aplicaciones móviles como **Sensor Logger** u otros dispositivos IoT. Cuando detecta poca iluminación (`< 40 lux`), dispara una alerta preventiva por voz para evitar caídas o tropiezos.
+* **Gimnasia Cognitiva 3D (WebVR / A-Frame):** Módulo interactivo (`/vr-memoria`) con 3 modos de estimulación mental (*Buscar Figura*, *Secuencia de Memoria* y *Encuentra al Intruso*) con cursor de mirada (*gaze fuse*) y retroalimentación por voz ante aciertos y errores.
+* **Gestión y Alarmas de Medicamentos:** Panel lateral desplegable para registrar medicamentos, dosis y horarios en **SQLite** (modo WAL). Evalúa automáticamente la hora local (`America/Lima`), emite una alerta hablada en el chat y envía simultáneamente un correo de aviso al familiar.
+* **Monitoreo IoT de Iluminación:** Recibe lecturas en tiempo real de luz ambiental (`lux`) desde aplicaciones móviles como **Sensor Logger**. Cuando detecta poca iluminación (`< 40 lux`), dispara una alerta preventiva por voz y notifica por correo para evitar caídas o tropiezos.
 * **Noticias Automatizadas con RPA:** Integra titulares, fotografías y enlaces extraídos automáticamente desde **Andina** mediante **Power Automate Desktop**, presentándolos en tarjetas visuales interactivas con opción de escuchar el resumen detallado de cada noticia por voz.
 * **Clima y Notificaciones al Cuidador:** Consulta del pronóstico del clima en Lima (**Open-Meteo**), botón de alerta urgente (`🆘 Avisar a mi familiar`), envío de resumen diario de actividad generado por IA y configuración dinámica del correo destinatario desde la interfaz.
 
@@ -34,7 +36,7 @@ Aplicación web conversacional diseñada con una interfaz accesible y amigable p
 * **Automatización e IoT:** Power Automate Desktop (RPA), Sensor Logger / HTTP REST (IoT)
 * **Servicios Externos:** Open-Meteo API (Clima), Gmail SMTP (`smtplib`)
 * **Frontend:** HTML5, CSS3 (diseño responsivo de alto contraste), JavaScript Vanilla
-* **DevOps:** GitHub Actions (CI/CD)
+* **Infraestructura y DevOps:** AWS Lightsail (Ubuntu 24.04 LTS), Nginx, systemd, DuckDNS + Certbot (HTTPS), GitHub Actions + Pytest
 
 ---
 
@@ -48,7 +50,7 @@ herramientas_proyecto_final/
 ├── config/                        # Configuración general y parámetros de modelos
 ├── core/                          # Cliente de conexión con Groq API
 ├── database/
-│   └── database.py                # Esquema e inicialización automática de SQLite
+│   └── database.py                # Esquema e inicialización automática de SQLite (WAL)
 ├── routes/
 │   └── chat_routes.py             # Rutas y endpoints REST de Flask
 ├── services/
@@ -65,13 +67,28 @@ herramientas_proyecto_final/
 │       └── audio_recorder.js      # Grabación de micrófono desde el navegador
 ├── templates/
 │   ├── index.html                 # Interfaz principal (Sidebar + Chat)
-│   └── ar_medicamentos.html       # Vista complementaria WebAR
-├── tests/                         # Pruebas automatizadas
-├── .env.example                   # Plantilla de variables de entorno
+│   └── vr_memoria.html            # Módulo interactivo de Gimnasia Cognitiva 3D
+├── tests/
+│   ├── conftest.py                # Fixtures con BD temporal y mocks de servicios externos
+│   ├── test_routes.py             # Pruebas de integración de endpoints Flask
+│   └── test_services.py           # Pruebas unitarias de IoT, medicamentos y prompts
 ├── .gitignore                     # Exclusión de entorno virtual, credenciales y BD local
 ├── app.py                         # Punto de entrada principal del servidor Flask
+├── pytest.ini                     # Configuración de Pytest
 ├── requirements.txt               # Dependencias de Python
 └── README.md                      # Documentación del proyecto
+
+## ☁️ Despliegue en la Nube (AWS Lightsail)
+
+La aplicación se encuentra desplegada en una instancia Ubuntu 24.04 LTS en AWS Lightsail (us-east-2), servida mediante Gunicorn como servicio en segundo plano (systemd) detrás de un proxy inverso Nginx con certificado SSL/TLS gratuito emitido con Certbot y DuckDNS.
+
+URL Pública Segura (HTTPS - Recomendada para micrófono y navegador):
+```text
+https://asistente-adulto-mayor.duckdns.org
+
+Dirección IPv4 Pública (HTTP - Integraciones IoT y RPA):
+```text
+http://3.138.32.161
 
 ## 📦 Requisitos Previos
 
@@ -88,7 +105,7 @@ Antes de instalar el proyecto, asegúrate de contar con:
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone [https://github.com/SamuelSamar/herramientas_proyecto_final.git](https://github.com/SamuelSamar/herramientas_proyecto_final.git)
+   git clone https://github.com/SamuelSamar/herramientas_proyecto_final.git
    cd herramientas_proyecto_final
    ```
 
@@ -136,7 +153,7 @@ source venv/bin/activate
    ```
 2. Abre tu navegador web e ingresa a:
    ```text
-   [http://127.0.0.1:5000](http://127.0.0.1:5000)
+   http://127.0.0.1:5000
    ```
    *(Al arrancar por primera vez, la aplicación creará automáticamente el archivo `database/asistente.db` junto con las tablas `users`, `conversations` y `medications`).*
 
@@ -145,7 +162,7 @@ source venv/bin/activate
 ## 🔌 Endpoints de Integración (IoT y RPA)
 
 ### 1. Sensor IoT de Iluminación (`POST /api/iot/luz`)
-Recibe lecturas de luminosidad desde la app móvil **Sensor Logger** (configurando la URL de envío HTTP hacia `http://<TU_IP_LOCAL>:5000/api/iot/luz`) o mediante cualquier cliente HTTP con el siguiente formato JSON:
+Recibe lecturas de luminosidad desde la app móvil **Sensor Logger** (configurando la URL de envío HTTP hacia `http://3.138.32.161/api/iot/luz`) o mediante cualquier cliente HTTP con el siguiente formato JSON:
 ```json
 {
   "lux": 25
@@ -154,10 +171,22 @@ Recibe lecturas de luminosidad desde la app móvil **Sensor Logger** (configuran
 * **Umbral de alerta:** Valores menores a `40 lux` cambian el estado ambiental a `"Oscuro"` y activan el aviso por voz en pantalla.
 
 ### 2. Robot RPA de Noticias (`POST /api/rpa/noticias`)
-Recibe noticias extraídas por **Power Automate Desktop** en formato `text/plain`, separando los campos de cada noticia por `|||` (imagen, enlace y título) y cada bloque por `###`:
+Recibe noticias extraídas por **Power Automate Desktop** hacia `http://3.138.32.161/api/rpa/noticias` en formato `text/plain`, separando los campos de cada noticia por `|||` (imagen, enlace y título) y cada bloque por `###`:
 ```text
-[https://portal.andina.pe/imagen1.webp](https://portal.andina.pe/imagen1.webp)|||[https://andina.pe/noticia1.aspx](https://andina.pe/noticia1.aspx)|||Titular de la noticia 1###
+https://portal.andina.pe/imagen1.webp|||https://andina.pe/noticia1.aspx|||Titular de la noticia 1###
 ```
 * El backend filtra duplicados automáticamente y conserva hasta las **6 noticias principales** en `database/noticias_rpa.json`.
 
 ---
+
+🔄 Pipeline CI/CD y Pruebas Automatizadas
+
+El repositorio cuenta con un flujo automatizado en .github/workflows/ci.yml que se ejecuta en cada push y pull_request:
+
+Integración Continua (ci-validacion): Verifica la sintaxis de todos los módulos Python (python -m compileall .) y ejecuta la suite de pruebas unitarias y de integración con pytest -v usando una base de datos temporal aislada.
+
+Despliegue Continuo (cd-lightsail): Permite actualizar automáticamente la instancia en AWS Lightsail vía SSH y reiniciar systemd (asistente.service) cuando ENABLE_DEPLOY está habilitado.
+
+Para ejecutar las pruebas manualmente en local:
+
+pytest -v
